@@ -6,6 +6,7 @@ import {
   ADDON_ID,
   ADDON_NAME,
   ADDON_VERSION,
+  ATMOS_GENRE_ORDER,
   CATALOG_DEFS,
   CATALOG_TYPE,
   GENRE_ORDER,
@@ -78,29 +79,36 @@ export interface EmitOptions {
   repoRoot: string;
   popular: readonly VerifiedConcert[];
   newest: readonly VerifiedConcert[];
+  atmos51: readonly VerifiedConcert[];
+  atmosTrueHdCount: number;
   sources: CatalogStats['sources'];
 }
 
 export function emitStaticAddon(options: EmitOptions): { filesWritten: number; genreCounts: Record<string, number> } {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
-  const { outDir, repoRoot, popular, newest, sources } = options;
+  const { outDir, repoRoot, popular, newest, atmos51, atmosTrueHdCount, sources } = options;
+  const atmosSet = new Set<string>(ATMOS_GENRE_ORDER);
 
   const genreCounts: Record<string, number> = {};
-  const genreOptions: string[] = [];
+  const allGenreOptions: string[] = [];
   for (const g of GENRE_ORDER) {
     const count = popular.filter((item) => item.genres.includes(g)).length;
     if (count > 0) {
-      genreOptions.push(g);
+      allGenreOptions.push(g);
       genreCounts[g] = count;
     }
   }
+
+  const atmosSubGenres = allGenreOptions.filter(
+    (g) => !atmosSet.has(g) && atmos51.some((item) => item.genres.includes(g)),
+  );
 
   if (existsSync(outDir)) {
     rmSync(outDir, { recursive: true, force: true });
   }
   mkdirSync(outDir, { recursive: true });
 
-  // Ensure GitHub Pages serves filenames containing '=' and '&' verbatim
+  // Ensure GitHub Pages serves filenames containing '=', '&', and '.' verbatim
   writeFileSync(path.join(outDir, '.nojekyll'), '', 'utf8');
 
   const manifest: StremioManifest = {
@@ -120,7 +128,7 @@ export function emitStaticAddon(options: EmitOptions): { filesWritten: number; g
         {
           name: 'genre',
           isRequired: false,
-          options: genreOptions,
+          options: def.id === 'atmos-51' ? atmosSubGenres : allGenreOptions,
           optionsLimit: 1,
         },
         {
@@ -137,16 +145,17 @@ export function emitStaticAddon(options: EmitOptions): { filesWritten: number; g
   writeJsonCompact(path.join(outDir, 'manifest.json'), manifest);
 
   const catalogTypeDir = path.join(outDir, 'catalog', CATALOG_TYPE);
-  const catalogEntries: Array<{ id: string; items: readonly VerifiedConcert[] }> = [
-    { id: 'popular', items: popular },
-    { id: 'newest', items: newest },
+  const catalogEntries: Array<{ id: string; items: readonly VerifiedConcert[]; options: string[] }> = [
+    { id: 'popular', items: popular, options: allGenreOptions },
+    { id: 'newest', items: newest, options: allGenreOptions },
+    { id: 'atmos-51', items: atmos51, options: atmosSubGenres },
   ];
 
   let filesWritten = 0;
   for (const entry of catalogEntries) {
     const metas = entry.items.map((x) => x.meta);
     filesWritten += emitPaginatedCatalog(catalogTypeDir, entry.id, metas, null);
-    for (const g of genreOptions) {
+    for (const g of entry.options) {
       const filtered = entry.items.filter((x) => x.genres.includes(g)).map((x) => x.meta);
       filesWritten += emitPaginatedCatalog(catalogTypeDir, entry.id, filtered, g);
     }
@@ -155,6 +164,8 @@ export function emitStaticAddon(options: EmitOptions): { filesWritten: number; g
   const stats: CatalogStats = {
     version: ADDON_VERSION,
     totalConcerts: popular.length,
+    atmos51Count: atmos51.length,
+    atmosTrueHdCount,
     generatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
     baseUrl,
     manifestUrl: `${baseUrl}/manifest.json`,

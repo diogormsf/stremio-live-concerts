@@ -492,6 +492,32 @@ input:focus-visible,
   font-weight: 700;
 }
 
+.audio-badge {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  padding: 0.18rem 0.48rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.audio-badge--atmos51 {
+  background: rgba(16, 48, 38, 0.92);
+  color: #6ff0b6;
+  border-color: rgba(60, 208, 143, 0.75);
+}
+
+.audio-badge--truehd {
+  background: rgba(42, 32, 68, 0.92);
+  color: #e1d8ff;
+  border-color: rgba(160, 140, 255, 0.7);
+}
+
 .empty-state {
   grid-column: 1 / -1;
   padding: 2.25rem;
@@ -555,8 +581,13 @@ input:focus-visible,
   .btn,
   .pill,
   .switch-btn,
-  .catalog-switch {
+  .catalog-switch,
+  .audio-badge {
     border: 1px solid CanvasText;
+  }
+  .audio-badge {
+    background: Canvas;
+    color: CanvasText;
   }
   .pill.is-active,
   .switch-btn.is-active {

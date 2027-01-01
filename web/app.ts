@@ -10,6 +10,8 @@ interface MetaPreview {
 
 interface CatalogStatsPayload {
   totalConcerts?: number;
+  atmos51Count?: number;
+  atmosTrueHdCount?: number;
   generatedAt?: string;
   catalogType?: string;
   genreCounts?: Record<string, number>;
@@ -144,18 +146,22 @@ if ('CommandEvent' in window) {
 }
 
 // Catalog preview state
+type PreviewCatalogId = 'popular' | 'newest' | 'atmos-51';
+
 const grid = document.getElementById('poster-grid');
 const statusEl = document.getElementById('catalog-status');
 const filterBar = document.getElementById('filter-bar');
 const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
 const statTotal = document.getElementById('stat-total');
+const statAtmos51 = document.getElementById('stat-atmos51');
 const statGenres = document.getElementById('stat-genres');
 const statUpdated = document.getElementById('stat-updated');
 
 let catalogType = 'concerts';
-let activeCatalogId: 'popular' | 'newest' = 'popular';
+let activeCatalogId: PreviewCatalogId = 'popular';
 let activeGenre = '';
 let totalConcerts = 0;
+let atmos51Total = 0;
 let loadedMetas: MetaPreview[] = [];
 let genreCounts: Record<string, number> = {};
 
@@ -193,6 +199,20 @@ function renderCards(items: readonly MetaPreview[]): void {
     img.alt = `${item.name} poster`;
     img.loading = 'lazy';
     img.decoding = 'async';
+    article.append(img);
+
+    const genres = Array.isArray(item.genres) ? item.genres : [];
+    if (genres.includes('Atmos-5.1')) {
+      const badge = document.createElement('span');
+      badge.className = 'audio-badge audio-badge--atmos51';
+      badge.textContent = 'Atmos 5.1';
+      article.append(badge);
+    } else if (genres.includes('Atmos-TrueHD')) {
+      const badge = document.createElement('span');
+      badge.className = 'audio-badge audio-badge--truehd';
+      badge.textContent = 'TrueHD 7.1';
+      article.append(badge);
+    }
 
     const meta = document.createElement('div');
     meta.className = 'card-meta';
@@ -216,11 +236,17 @@ function renderCards(items: readonly MetaPreview[]): void {
     }
 
     meta.append(title, sub);
-    article.append(img, meta);
+    article.append(meta);
     anchor.append(article);
     frag.append(anchor);
   }
   grid.append(frag);
+}
+
+function getCatalogLabel(id: PreviewCatalogId): string {
+  if (id === 'newest') return 'Newest';
+  if (id === 'atmos-51') return 'Dolby Atmos 5.1';
+  return 'Popular';
 }
 
 function applySearch(): void {
@@ -232,14 +258,17 @@ function applySearch(): void {
   renderCards(filtered);
   if (!statusEl) return;
 
-  const sortLabel = activeCatalogId === 'newest' ? 'Newest' : 'Popular';
+  const sortLabel = getCatalogLabel(activeCatalogId);
   const scope = activeGenre ? `${sortLabel} · ${activeGenre}` : `${sortLabel} · All Concerts`;
-  const totalForFilter = activeGenre ? (genreCounts[activeGenre] ?? loadedMetas.length) : totalConcerts || loadedMetas.length;
+  const catalogBaseTotal = activeCatalogId === 'atmos-51' ? atmos51Total : totalConcerts;
+  const totalForFilter = activeGenre ? (genreCounts[activeGenre] ?? loadedMetas.length) : catalogBaseTotal || loadedMetas.length;
 
   if (query) {
     statusEl.textContent = `Showing ${filtered.length} match${filtered.length === 1 ? '' : 'es'} for "${query}" in ${scope}.`;
-  } else if (totalForFilter > loadedMetas.length) {
+  } else if (activeCatalogId !== 'atmos-51' && totalForFilter > loadedMetas.length) {
     statusEl.textContent = `Showing first ${loadedMetas.length} of ${totalForFilter} concerts in ${scope} (Stremio paginates the rest).`;
+  } else if (activeCatalogId === 'atmos-51' && !activeGenre && totalForFilter > loadedMetas.length) {
+    statusEl.textContent = `Showing first ${loadedMetas.length} of ${totalForFilter} Dolby Atmos 5.1 concerts (Stremio paginates the rest).`;
   } else {
     statusEl.textContent = `Showing ${loadedMetas.length} concert${loadedMetas.length === 1 ? '' : 's'} in ${scope}.`;
   }
@@ -298,13 +327,26 @@ function bindCatalogSwitch(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>('.switch-btn');
   for (const btn of buttons) {
     btn.addEventListener('click', () => {
-      const target = btn.dataset.catalog === 'newest' ? 'newest' : 'popular';
+      const raw = btn.dataset.catalog;
+      const target: PreviewCatalogId =
+        raw === 'newest' ? 'newest' : raw === 'atmos-51' ? 'atmos-51' : 'popular';
       if (target === activeCatalogId) return;
       activeCatalogId = target;
       for (const other of buttons) {
         const selected = other === btn;
         other.classList.toggle('is-active', selected);
         other.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      }
+      // Reset redundant Atmos genre filter when entering the Atmos 5.1 catalog
+      if (activeCatalogId === 'atmos-51' && (activeGenre === 'Atmos-5.1' || activeGenre === 'Atmos-TrueHD')) {
+        activeGenre = '';
+        if (filterBar) {
+          for (const el of filterBar.querySelectorAll<HTMLButtonElement>('.pill')) {
+            const selected = el.dataset.genre === '';
+            el.classList.toggle('is-active', selected);
+            el.setAttribute('aria-pressed', selected ? 'true' : 'false');
+          }
+        }
       }
       void loadCatalog(activeGenre);
     });
@@ -326,8 +368,10 @@ async function init(): Promise<void> {
       const stats = (await statsResp.json()) as CatalogStatsPayload;
       genreCounts = stats.genreCounts ?? {};
       totalConcerts = stats.totalConcerts ?? 0;
+      atmos51Total = stats.atmos51Count ?? 0;
       if (stats.catalogType) catalogType = stats.catalogType;
       if (statTotal) statTotal.textContent = totalConcerts > 0 ? String(totalConcerts) : '—';
+      if (statAtmos51) statAtmos51.textContent = atmos51Total > 0 ? String(atmos51Total) : '0';
       if (statGenres) statGenres.textContent = String(Object.keys(genreCounts).length);
       if (statUpdated) statUpdated.textContent = formatDate(stats.generatedAt);
     }

@@ -38,7 +38,7 @@ interface WbGetEntitiesResponse {
   entities?: Record<string, WikidataEntity>;
 }
 
-async function sparqlQuery(query: string, timeoutMs = 60_000): Promise<SparqlResponse> {
+async function sparqlQuery(query: string, timeoutMs = 60_000, retries = 3): Promise<SparqlResponse> {
   return fetchJson<SparqlResponse>(WIKIDATA_SPARQL_URL, {
     method: 'POST',
     headers: {
@@ -47,7 +47,7 @@ async function sparqlQuery(query: string, timeoutMs = 60_000): Promise<SparqlRes
     },
     body: new URLSearchParams({ query }).toString(),
     timeoutMs,
-    retries: 3,
+    retries,
   });
 }
 
@@ -90,50 +90,55 @@ export async function collectWikidataSparqlQids(): Promise<{
   allQids: Set<string>;
   explicitConcertQids: Set<string>;
 }> {
-  const query = `
-SELECT DISTINCT ?item ?isConcert WHERE {
-  {
-    ?item wdt:P31/wdt:P279* wd:Q430525 .
-    BIND(true AS ?isConcert)
-  }
-  UNION
-  {
-    ?item wdt:P136/wdt:P279* wd:Q430525 .
-    BIND(true AS ?isConcert)
-  }
-  UNION
-  {
-    ?item wdt:P31/wdt:P279* wd:Q10590726 .
-    BIND(false AS ?isConcert)
-  }
-  UNION
-  {
-    ?item wdt:P31 wd:Q11424 .
-    ?item wdt:P921 ?subj .
-    VALUES ?subj { wd:Q182832 wd:Q868557 }
-    BIND(true AS ?isConcert)
-  }
-  ?item wdt:P345 ?imdb .
-  FILTER(STRSTARTS(?imdb, "tt"))
-}
-`;
-  const data = await sparqlQuery(query, 60_000);
+  const subQueries: ReadonlyArray<{ name: string; isConcert: boolean; query: string }> = [
+    {
+      name: 'concert_film',
+      isConcert: true,
+      query: `SELECT DISTINCT ?item WHERE { { ?item wdt:P31 wd:Q430525 . } UNION { ?item wdt:P136 wd:Q430525 . } ?item wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) }`,
+    },
+    {
+      name: 'video_album',
+      isConcert: false,
+      query: `SELECT DISTINCT ?item WHERE { ?item wdt:P31 wd:Q10590726 . ?item wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) }`,
+    },
+    {
+      name: 'concert_subject',
+      isConcert: true,
+      query: `SELECT DISTINCT ?item WHERE { VALUES ?subj { wd:Q182832 wd:Q868557 } ?item wdt:P921 ?subj ; wdt:P31 wd:Q11424 ; wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) }`,
+    },
+  ];
+
   const allQids = new Set<string>();
   const explicitConcertQids = new Set<string>();
 
-  for (const row of data.results?.bindings ?? []) {
-    const uri = row.item?.value ?? '';
-    const idx = uri.lastIndexOf('/Q');
-    if (idx === -1) continue;
-    const qid = uri.slice(idx + 1);
-    allQids.add(qid);
-    if (row.isConcert?.value === 'true') {
-      explicitConcertQids.add(qid);
+  for (let i = 0; i < subQueries.length; i += 1) {
+    const sub = subQueries[i]!;
+    try {
+      const data = await sparqlQuery(sub.query, 30_000, 2);
+      let count = 0;
+      for (const row of data.results?.bindings ?? []) {
+        const uri = row.item?.value ?? '';
+        const idx = uri.lastIndexOf('/Q');
+        if (idx === -1) continue;
+        const qid = uri.slice(idx + 1);
+        allQids.add(qid);
+        if (sub.isConcert) explicitConcertQids.add(qid);
+        count += 1;
+      }
+      console.log(`  Wikidata SPARQL [${sub.name}]: ${count} QIDs`);
+    } catch (err) {
+      console.warn(
+        `  [warn] Wikidata SPARQL [${sub.name}] failed (continuing):`,
+        err instanceof Error ? err.message : err,
+      );
+    }
+    if (i < subQueries.length - 1) {
+      await sleep(300);
     }
   }
 
   console.log(
-    `  Wikidata SPARQL QIDs: ${allQids.size} (explicit concert films: ${explicitConcertQids.size})`,
+    `  Wikidata SPARQL total: ${allQids.size} QIDs (explicit concert films: ${explicitConcertQids.size})`,
   );
   return { allQids, explicitConcertQids };
 }

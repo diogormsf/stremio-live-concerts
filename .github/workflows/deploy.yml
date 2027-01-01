@@ -41,10 +41,21 @@ jobs:
       - name: Compile TypeScript
         run: npm run compile
 
+      - name: Restore Atmos scan cache
+        uses: actions/cache@v6
+        with:
+          path: data/atmos-cache.json
+          key: atmos-cache-${{ hashFiles('data/atmos-cache.json') }}-${{ github.run_id }}
+          restore-keys: |
+            atmos-cache-${{ hashFiles('data/atmos-cache.json') }}-
+            atmos-cache-
+
       - name: Build live concerts catalog
         run: |
           node build/cli/build.js \
             --base-url "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}" \
+            --atmos-cache data/atmos-cache.json \
+            --max-atmos-probes 80 \
             --out-dir dist
 
       - name: Validate Stremio addon

@@ -2,10 +2,10 @@ export const USER_AGENT =
   'StremioLiveConcerts/2.0 (https://github.com/diogormsf/stremio-live-concerts)';
 
 export const ADDON_ID = 'io.github.diogormsf.liveconcerts';
-export const ADDON_VERSION = '2.0.0';
+export const ADDON_VERSION = '2.1.0';
 export const ADDON_NAME = 'Live Concerts';
 export const ADDON_DESCRIPTION =
-  'Metadata-only catalog of live concert films and music festival movies with Popular and Newest rows under a dedicated Concerts tab. Powered by Wikipedia, Wikidata, IMDb, and Cinemeta — streams are handled automatically by your installed addons (e.g. Comet, Torrentio, MediaFusion).';
+  'Metadata-only catalog of live concert films and music festival movies with Popular, Newest, and Dolby Atmos 5.1 rows under a dedicated Concerts tab. Explicitly separates LG-compatible DD+/E-AC-3 Atmos 5.1 from TrueHD 7.1 Atmos. Streams are handled automatically by Comet, Torrentio, or MediaFusion.';
 
 export const CATALOG_TYPE = 'concerts';
 export const ITEM_TYPE = 'movie';
@@ -15,6 +15,7 @@ export const DEFAULT_BASE_URL = 'https://diogormsf.github.io/stremio-live-concer
 export const CATALOG_DEFS = [
   { id: 'popular', name: 'Popular' },
   { id: 'newest', name: 'Newest' },
+  { id: 'atmos-51', name: 'Dolby Atmos 5.1' },
 ] as const;
 
 export const WIKIPEDIA_API_URL = 'https://en.wikipedia.org/w/api.php';
@@ -23,6 +24,7 @@ export const WIKIDATA_API_URL = 'https://www.wikidata.org/w/api.php';
 export const IMDB_BASICS_URL = 'https://datasets.imdbws.com/title.basics.tsv.gz';
 export const IMDB_RATINGS_URL = 'https://datasets.imdbws.com/title.ratings.tsv.gz';
 export const CINEMETA_META_URL = 'https://v3-cinemeta.strem.io/meta/movie/';
+export const TORRENTIO_STREAM_URL = 'https://torrentio.strem.fun/stream/movie/';
 
 export const WIKIPEDIA_CATEGORIES = [
   'Category:Concert_films',
@@ -76,7 +78,7 @@ export const DISCOVERY_EXCLUDED_IMDB_GENRES = new Set([
 ]);
 
 export const IMDB_ID_RE = /^tt\d{5,9}$/;
-export const URL_SAFE_GENRE_RE = /^[A-Za-z0-9-]+$/;
+export const URL_SAFE_GENRE_RE = /^[A-Za-z0-9.-]+$/;
 
 export const STANDUP_TEXT_RE = /\b(stand-?up|comedy special|live comedy)\b/i;
 
@@ -91,6 +93,8 @@ export const CONCERT_TITLE_NEGATIVE_RE =
 
 export const FESTIVAL_TEXT_RE =
   /\b(music festival|festival|woodstock|coachella|glastonbury|lollapalooza|live aid|monterey pop|wacken|download festival|reading festival|isle of wight|rock in rio)\b/i;
+
+export const ATMOS_GENRE_ORDER = ['Atmos-5.1', 'Atmos-TrueHD'] as const;
 
 export const MUSIC_GENRE_ORDER = [
   'Rock',
@@ -114,7 +118,7 @@ export const DECADE_ORDER = [
   'Classic',
 ] as const;
 
-export const GENRE_ORDER = [...MUSIC_GENRE_ORDER, ...DECADE_ORDER] as const;
+export const GENRE_ORDER = [...ATMOS_GENRE_ORDER, ...MUSIC_GENRE_ORDER, ...DECADE_ORDER] as const;
 
 export const GENRE_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   [
@@ -161,3 +165,10 @@ export const WIKIDATA_ENTITY_BATCH_SIZE = 50;
 export const WIKIPEDIA_TITLE_BATCH_SIZE = 50;
 export const WIKIPEDIA_EXTLINK_BATCH_SIZE = 50;
 export const IMDB_CACHE_MAX_AGE_HOURS = 48;
+
+export const ATMOS_CONCURRENCY = 1;
+export const ATMOS_REQUEST_DELAY_MS = 1350;
+export const ATMOS_CACHE_MAX_AGE_DAYS = 30;
+export const ATMOS_CIRCUIT_BREAKER_THRESHOLD = 5;
+export const DEFAULT_MAX_ATMOS_PROBES = 120;
+export const DEFAULT_ATMOS_CACHE_PATH = 'data/atmos-cache.json';

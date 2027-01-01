@@ -94,6 +94,12 @@ async function runHttpChecks(
     for (const g of genreOptions.slice(0, 3)) {
       checks.push(`${base}/catalog/${CATALOG_TYPE}/${catalogIds[0]}/genre=${encodeURIComponent(g)}.json`);
     }
+    if (genreOptions.includes('Atmos-5.1')) {
+      checks.push(`${base}/catalog/${CATALOG_TYPE}/popular/genre=Atmos-5.1.json`);
+    }
+    if (genreOptions.includes('Atmos-TrueHD')) {
+      checks.push(`${base}/catalog/${CATALOG_TYPE}/popular/genre=Atmos-TrueHD.json`);
+    }
 
     for (const url of checks) {
       const resp = await fetch(url);
@@ -143,17 +149,20 @@ async function main(): Promise<void> {
   for (const cat of manifest.catalogs) {
     assert(cat.type === CATALOG_TYPE, `catalog '${cat.id}' type must be '${CATALOG_TYPE}'`);
     const genreExtra = cat.extra.find((e) => e.name === 'genre');
-    assert(genreExtra && Array.isArray(genreExtra.options) && genreExtra.options.length > 0, `catalog '${cat.id}' missing genre options`);
+    assert(genreExtra && Array.isArray(genreExtra.options), `catalog '${cat.id}' missing genre options`);
     for (const g of genreExtra.options) {
       assert(URL_SAFE_GENRE_RE.test(g), `Genre '${g}' is not URL-safe single-token`);
     }
-    genreOptions = genreExtra.options;
+    if (cat.id === 'popular') {
+      assert(genreExtra.options.length > 0, `catalog '${cat.id}' genre options must be non-empty`);
+      genreOptions = genreExtra.options;
+    }
     assert(cat.extra.some((e) => e.name === 'skip'), `catalog '${cat.id}' missing skip extra`);
   }
 
   const catalogRoot = path.join(absDist, 'catalog');
   const allJsonFiles = listJsonFiles(catalogRoot);
-  assert(allJsonFiles.length >= 2, 'No catalog JSON files found');
+  assert(allJsonFiles.length >= 3, 'No catalog JSON files found');
 
   for (const file of allJsonFiles) {
     const payload = JSON.parse(readFileSync(file, 'utf8')) as { metas?: unknown };
@@ -168,12 +177,12 @@ async function main(): Promise<void> {
   const counts = new Map<string, number>();
   for (const catId of actualIds) {
     const seen = new Set<string>();
-    const ids: string[] = [];
+    const items: StremioMetaPreview[] = [];
     const first = JSON.parse(
       readFileSync(path.join(catalogRoot, CATALOG_TYPE, `${catId}.json`), 'utf8'),
     ) as { metas: StremioMetaPreview[] };
     for (const m of first.metas) {
-      ids.push(m.id);
+      items.push(m);
       seen.add(m.id);
     }
 
@@ -183,26 +192,37 @@ async function main(): Promise<void> {
       if (!existsSync(pagePath)) break;
       const page = JSON.parse(readFileSync(pagePath, 'utf8')) as { metas: StremioMetaPreview[] };
       for (const m of page.metas) {
-        ids.push(m.id);
+        items.push(m);
         seen.add(m.id);
       }
       if (page.metas.length < PAGE_SIZE) break;
       skip += PAGE_SIZE;
     }
 
-    assert(ids.length === seen.size, `Duplicate IMDb IDs found in catalog '${catId}'`);
-    assert(ids.length >= 100, `Expected >= 100 concerts in '${catId}', got ${ids.length}`);
-    counts.set(catId, ids.length);
+    assert(items.length === seen.size, `Duplicate IMDb IDs found in catalog '${catId}'`);
+    if (catId === 'atmos-51') {
+      assert(items.length >= 1, `Expected >= 1 concert in 'atmos-51', got ${items.length}`);
+      for (const m of items) {
+        assert(
+          Array.isArray(m.genres) && m.genres.includes('Atmos-5.1'),
+          `atmos-51 item ${m.id} (${m.name}) is missing 'Atmos-5.1' genre tag`,
+        );
+      }
+    } else {
+      assert(items.length >= 100, `Expected >= 100 concerts in '${catId}', got ${items.length}`);
+    }
+    counts.set(catId, items.length);
   }
 
   const totalPopular = counts.get('popular')!;
   const totalNewest = counts.get('newest')!;
+  const totalAtmos51 = counts.get('atmos-51')!;
   assert(totalPopular === totalNewest, `Catalog count mismatch: popular=${totalPopular}, newest=${totalNewest}`);
 
   await runHttpChecks(absDist, actualIds, genreOptions, totalPopular);
 
   console.log(
-    `Validation PASSED: ${totalPopular} unique concerts across ${actualIds.length} catalogs (${actualIds.join(', ')}), ` +
+    `Validation PASSED: ${totalPopular} unique concerts (${totalAtmos51} Atmos 5.1) across ${actualIds.length} catalogs (${actualIds.join(', ')}), ` +
       `${genreOptions.length} genres (${genreOptions.join(', ')}), ${allJsonFiles.length} catalog JSON files, HTTP+CORS OK.`,
   );
 }

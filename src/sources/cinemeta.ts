@@ -138,6 +138,8 @@ export async function verifyWithCinemeta(
       nameSort: name.toLowerCase(),
       genres: concertGenres,
       isExplicitConcert: cand.isExplicitConcert,
+      atmos51: false,
+      atmosTrueHd: false,
     };
     return entry;
   });

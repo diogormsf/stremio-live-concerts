@@ -1,4 +1,10 @@
-export type CatalogId = 'popular' | 'newest';
+export type CatalogId = 'popular' | 'newest' | 'atmos-51';
+
+export interface AtmosInfo {
+  atmos51: boolean;
+  atmosTrueHd: boolean;
+  checkedAt: string;
+}
 
 export interface CandidateRecord {
   imdbId: string;
@@ -39,6 +45,8 @@ export interface VerifiedConcert {
   nameSort: string;
   genres: string[];
   isExplicitConcert: boolean;
+  atmos51: boolean;
+  atmosTrueHd: boolean;
 }
 
 export interface StremioMetaPreview {
@@ -87,6 +95,8 @@ export interface StremioManifest {
 export interface CatalogStats {
   version: string;
   totalConcerts: number;
+  atmos51Count: number;
+  atmosTrueHdCount: number;
   generatedAt: string;
   baseUrl: string;
   manifestUrl: string;
@@ -102,6 +112,9 @@ export interface CatalogStats {
     imdbFilteredTotal: number;
     cinemetaVerified: number;
     genreEnrichedItems: number;
+    atmosScanned: number;
+    atmosCacheHits: number;
+    atmosCircuitBroken: boolean;
   };
   topPopular: Array<{
     id: string;

@@ -27,8 +27,9 @@
           <h1>Live Concerts</h1>
           <p class="lead">
             Adds a dedicated <strong>Concerts</strong> tab next to Movies and Series in Stremio
-            with <strong>Popular</strong> and <strong>Newest</strong> live concert catalogs.
-            Streams are handled automatically by your installed addons like
+            with <strong>Popular</strong>, <strong>Newest</strong>, and
+            <strong>Dolby Atmos 5.1</strong> catalogs — explicitly separating LG-compatible
+            DD+/E-AC-3 Atmos 5.1 from TrueHD 7.1 Atmos. Streams are handled automatically by
             <strong>Comet</strong>, <strong>Torrentio</strong>, or <strong>MediaFusion</strong>.
           </p>
 
@@ -85,12 +86,12 @@
           <span class="stat-label">Verified Concerts</span>
         </div>
         <div class="stat">
-          <span class="stat-value">Popular · Newest</span>
-          <span class="stat-label">Catalogs Under Concerts</span>
+          <span class="stat-value" id="stat-atmos51">—</span>
+          <span class="stat-label">Atmos 5.1 (LG Compatible)</span>
         </div>
         <div class="stat">
           <span class="stat-value" id="stat-genres">—</span>
-          <span class="stat-label">Genre &amp; Decade Filters</span>
+          <span class="stat-label">Genre &amp; Audio Filters</span>
         </div>
         <div class="stat">
           <span class="stat-value" id="stat-updated">—</span>
@@ -111,6 +112,9 @@
               </button>
               <button type="button" class="switch-btn" data-catalog="newest" aria-pressed="false">
                 Newest
+              </button>
+              <button type="button" class="switch-btn" data-catalog="atmos-51" aria-pressed="false">
+                Dolby Atmos 5.1
               </button>
             </div>
             <div class="search-wrap">

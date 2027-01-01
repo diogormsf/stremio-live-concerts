@@ -7,7 +7,7 @@
     <title>Live Concerts — Stremio Catalog Addon</title>
     <meta
       name="description"
-      content="Free, metadata-only Stremio catalog addon featuring live concert films and music festival movies. Streams are handled by Comet, Torrentio, or any installed stream addon."
+      content="Free, metadata-only Stremio catalog addon with a dedicated Concerts tab featuring Popular and Newest live concert films and music festival movies."
     />
     <link rel="icon" href="./logo.png" type="image/png" />
     <link rel="stylesheet" href="./styles.css" />
@@ -26,10 +26,10 @@
           <p class="eyebrow">Stremio Catalog Addon · Metadata Only · 100% Free</p>
           <h1>Live Concerts</h1>
           <p class="lead">
-            Adds a dedicated <strong>Live Concerts</strong> row under Movies in Stremio with
-            verified live concert films and music festival movies. Streams are handled seamlessly
-            by your existing addons like <strong>Comet</strong>, <strong>Torrentio</strong>, or
-            <strong>MediaFusion</strong>.
+            Adds a dedicated <strong>Concerts</strong> tab next to Movies and Series in Stremio
+            with <strong>Popular</strong> and <strong>Newest</strong> live concert catalogs.
+            Streams are handled automatically by your installed addons like
+            <strong>Comet</strong>, <strong>Torrentio</strong>, or <strong>MediaFusion</strong>.
           </p>
 
           <div class="actions">
@@ -85,6 +85,10 @@
           <span class="stat-label">Verified Concerts</span>
         </div>
         <div class="stat">
+          <span class="stat-value">Popular · Newest</span>
+          <span class="stat-label">Catalogs Under Concerts</span>
+        </div>
+        <div class="stat">
           <span class="stat-value" id="stat-genres">—</span>
           <span class="stat-label">Genre &amp; Decade Filters</span>
         </div>
@@ -92,31 +96,37 @@
           <span class="stat-value" id="stat-updated">—</span>
           <span class="stat-label">Last Refreshed (UTC)</span>
         </div>
-        <div class="stat">
-          <span class="stat-value">Weekly</span>
-          <span class="stat-label">Auto-Updated via GitHub Actions</span>
-        </div>
       </section>
 
       <section class="catalog-section" aria-labelledby="catalog-heading">
         <div class="catalog-toolbar">
-          <div>
+          <div class="toolbar-left">
             <h2 id="catalog-heading">Catalog Preview</h2>
             <p class="muted" id="catalog-status">Loading live concerts…</p>
           </div>
-          <div class="search-wrap">
-            <label for="search-input" class="sr-only">Filter loaded concerts by title</label>
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Search titles in view…"
-              autocomplete="off"
-            />
+          <div class="toolbar-controls">
+            <div class="catalog-switch" role="group" aria-label="Choose catalog sorting">
+              <button type="button" class="switch-btn is-active" data-catalog="popular" aria-pressed="true">
+                Popular
+              </button>
+              <button type="button" class="switch-btn" data-catalog="newest" aria-pressed="false">
+                Newest
+              </button>
+            </div>
+            <div class="search-wrap">
+              <label for="search-input" class="sr-only">Filter loaded concerts by title</label>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search titles in view…"
+                autocomplete="off"
+              />
+            </div>
           </div>
         </div>
 
         <div class="filter-bar" id="filter-bar" role="group" aria-label="Filter by genre or decade">
-          <button type="button" class="pill is-active" data-genre="">All</button>
+          <button type="button" class="pill is-active" data-genre="" aria-pressed="true">All</button>
         </div>
 
         <div class="poster-grid" id="poster-grid" aria-live="polite"></div>
@@ -129,11 +139,11 @@
           <a href="https://www.wikidata.org/wiki/Q430525" target="_blank" rel="noopener noreferrer">Wikidata</a>,
           <a href="https://developer.imdb.com/non-commercial-datasets/" target="_blank" rel="noopener noreferrer">IMDb Non-Commercial Datasets</a>,
           and <a href="https://v3-cinemeta.strem.io/" target="_blank" rel="noopener noreferrer">Cinemeta</a>.
-          Hosted free on GitHub Pages with zero API keys.
+          Auto-refreshed weekly on GitHub Pages with zero API keys.
         </p>
       </footer>
     </main>
 
-    <script src="./app.js" defer></script>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

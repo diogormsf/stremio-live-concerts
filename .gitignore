@@ -1,5 +1,8 @@
 .cache/
+node_modules/
+build/
+build-web/
+dist/
 __pycache__/
 *.pyc
-dist/
 .DS_Store

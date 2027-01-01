@@ -1,0 +1,22 @@
+{
+  "name": "stremio-live-concerts",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Free, zero-API-key Stremio catalog addon for live concert movies",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "compile": "tsc -p tsconfig.json && tsc -p tsconfig.web.json",
+    "generate:logo": "node build/cli/generate-logo.js",
+    "build:catalog": "node build/cli/build.js",
+    "validate": "node build/cli/validate.js --dist-dir dist",
+    "build:all": "npm run compile && npm run build:catalog && npm run validate"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
